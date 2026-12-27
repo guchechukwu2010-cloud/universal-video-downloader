@@ -74,7 +74,7 @@ PRO_PRICE_USDT = PRO_PRICE_USD  # Stablecoins are 1:1
 
 ALLOWED_ORIGINS = os.getenv(
     "ALLOWED_ORIGINS",
-    "http://localhost:3000,http://localhost:8080,https://your-frontend.pages.dev"
+    "http://localhost:3000,http://127.0.0.1:3000,http://localhost:8080,https://your-frontend.pages.dev"
 ).split(",")
 
 # ── In-memory payment store ──────────────────────────────────────────────────
@@ -186,7 +186,12 @@ async def fetch_formats(url: str) -> list[dict]:
     proc = await asyncio.create_subprocess_exec(
         *cmd, stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.PIPE,
     )
-    stdout, stderr = await asyncio.wait_for(proc.communicate(), timeout=60)
+    try:
+        stdout, stderr = await asyncio.wait_for(proc.communicate(), timeout=60)
+    except TimeoutError:
+        proc.kill()
+        await proc.communicate()
+        raise HTTPException(status_code=504, detail="Timed out while fetching video information")
 
     if proc.returncode != 0:
         err = stderr.decode(errors="ignore")

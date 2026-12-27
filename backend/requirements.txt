@@ -1,6 +1,6 @@
 fastapi==0.115.5
 uvicorn[standard]==0.32.1
-yt-dlp==2025.3.31
+yt-dlp==2026.12.12
 httpx==0.28.1
 PyJWT==2.10.1
 slowapi==0.1.9
