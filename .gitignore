@@ -1,0 +1,39 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+venv/
+.env
+.env.local
+*.egg-info/
+dist/
+build/
+
+# Downloads (should never be stored)
+*.mp4
+*.webm
+*.mkv
+*.mp3
+
+# Temp
+tmp/
+temp/
+*.tmp
+
+# IDE
+.vscode/
+.idea/
+*.swp
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+logs/
+
+# Desktop app
+desktop/node_modules/
+desktop/dist/
+desktop/bin/

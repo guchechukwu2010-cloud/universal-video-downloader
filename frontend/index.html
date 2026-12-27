@@ -1,0 +1,871 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VidPull — Universal Video Downloader</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg:         #080b0f;
+      --surface:    #0e1318;
+      --surface2:   #141c24;
+      --border:     #1e2d3d;
+      --border2:    #243547;
+      --accent:     #00e5ff;
+      --accent-dim: #00b8cc;
+      --accent-glow:rgba(0,229,255,0.18);
+      --pro:        #ffd166;
+      --pro-dim:    #c9a03d;
+      --pro-glow:   rgba(255,209,102,0.15);
+      --danger:     #ff5f6d;
+      --success:    #06d6a0;
+      --text:       #e2eaf3;
+      --text-muted: #5c7a96;
+      --text-dim:   #344f69;
+      --radius:     14px;
+      --radius-sm:  8px;
+      --font-body:  'Syne', sans-serif;
+      --font-mono:  'JetBrains Mono', monospace;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: var(--font-body);
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      overflow-x: hidden;
+      line-height: 1.5;
+    }
+
+    body::before {
+      content: '';
+      position: fixed; inset: 0;
+      background:
+        radial-gradient(ellipse 60% 40% at 15% 20%, rgba(0,229,255,0.05) 0%, transparent 60%),
+        radial-gradient(ellipse 50% 35% at 85% 75%, rgba(255,209,102,0.04) 0%, transparent 60%);
+      pointer-events: none; z-index: 0;
+    }
+
+    body::after {
+      content: '';
+      position: fixed; inset: 0;
+      background-image:
+        linear-gradient(rgba(0,229,255,0.025) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(0,229,255,0.025) 1px, transparent 1px);
+      background-size: 48px 48px;
+      pointer-events: none; z-index: 0;
+    }
+
+    .app {
+      position: relative; z-index: 1;
+      max-width: 760px; margin: 0 auto;
+      padding: 0 20px 80px;
+    }
+
+    /* ── Header ─────────────────────────────────── */
+    header { padding: 48px 0 56px; text-align: center; }
+
+    .logo { display: inline-flex; align-items: center; gap: 12px; margin-bottom: 20px; }
+    .logo-icon {
+      width: 44px; height: 44px;
+      background: linear-gradient(135deg, var(--accent), #0077aa);
+      border-radius: 12px; display: flex; align-items: center; justify-content: center;
+      font-size: 22px; box-shadow: 0 0 24px var(--accent-glow);
+    }
+    .logo-text { font-size: 1.8rem; font-weight: 800; letter-spacing: -0.02em; }
+    .logo-text span { color: var(--accent); }
+
+    header p { color: var(--text-muted); font-size: 0.95rem; max-width: 400px; margin: 0 auto; }
+
+    .platforms { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin-top: 20px; }
+    .platform-badge {
+      font-family: var(--font-mono); font-size: 0.7rem;
+      padding: 4px 10px; border: 1px solid var(--border); border-radius: 999px;
+      color: var(--text-muted); background: var(--surface); letter-spacing: 0.04em;
+    }
+
+    /* ── Cards ──────────────────────────────────── */
+    .card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 28px; margin-bottom: 20px;
+      position: relative; overflow: hidden;
+    }
+    .card::before {
+      content: ''; position: absolute; top: 0; left: 0; right: 0; height: 1px;
+      background: linear-gradient(90deg, transparent, var(--accent-dim), transparent);
+      opacity: 0.4;
+    }
+
+    /* ── URL Input ──────────────────────────────── */
+    .input-group { display: flex; gap: 10px; align-items: stretch; }
+    .url-input-wrap { flex: 1; position: relative; }
+    .url-input-wrap svg {
+      position: absolute; left: 14px; top: 50%; transform: translateY(-50%);
+      color: var(--text-muted); pointer-events: none;
+    }
+    #urlInput {
+      width: 100%; background: var(--surface2);
+      border: 1px solid var(--border); border-radius: var(--radius-sm);
+      padding: 14px 14px 14px 44px; color: var(--text);
+      font-family: var(--font-mono); font-size: 0.82rem; outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+    #urlInput::placeholder { color: var(--text-dim); }
+    #urlInput:focus { border-color: var(--accent-dim); box-shadow: 0 0 0 3px rgba(0,229,255,0.08); }
+
+    .btn-analyze {
+      background: var(--accent); color: #000; border: none;
+      border-radius: var(--radius-sm); padding: 14px 24px;
+      font-family: var(--font-body); font-weight: 700; font-size: 0.9rem;
+      cursor: pointer; white-space: nowrap;
+      transition: background 0.15s, transform 0.1s, box-shadow 0.2s;
+      display: flex; align-items: center; gap: 8px;
+    }
+    .btn-analyze:hover { background: var(--accent-dim); box-shadow: 0 0 20px var(--accent-glow); }
+    .btn-analyze:active { transform: scale(0.97); }
+    .btn-analyze:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+    .btn-analyze .spinner {
+      width: 16px; height: 16px; border: 2px solid rgba(0,0,0,0.3);
+      border-top-color: #000; border-radius: 50%;
+      animation: spin 0.7s linear infinite; display: none;
+    }
+    .btn-analyze.loading .spinner { display: block; }
+    .btn-analyze.loading .btn-text { display: none; }
+
+    .status {
+      margin-top: 14px; padding: 10px 14px; border-radius: var(--radius-sm);
+      font-size: 0.85rem; display: none; align-items: center; gap: 10px;
+    }
+    .status.error { display:flex; background:rgba(255,95,109,.08); border:1px solid rgba(255,95,109,.25); color:#ff8f9a; }
+    .status.info  { display:flex; background:rgba(0,229,255,.06); border:1px solid rgba(0,229,255,.15); color:var(--text-muted); }
+
+    /* ── Results ────────────────────────────────── */
+    .token-active {
+      display: none; align-items: center; gap: 8px; padding: 10px 16px;
+      background: rgba(6,214,160,.08); border: 1px solid rgba(6,214,160,.2);
+      border-radius: var(--radius-sm); font-size: 0.82rem; color: var(--success);
+      margin-bottom: 16px;
+    }
+    .token-active.visible { display: flex; }
+
+    #formatsSection { display: none; }
+    #formatsSection.visible { display: block; }
+
+    .formats-label {
+      font-size: 0.75rem; font-weight: 600; text-transform: uppercase;
+      letter-spacing: 0.1em; color: var(--text-muted); margin-bottom: 12px;
+    }
+
+    .formats-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 10px; }
+
+    .format-btn {
+      position: relative; background: var(--surface2);
+      border: 1px solid var(--border); border-radius: var(--radius-sm);
+      padding: 14px 16px; cursor: pointer; text-align: left;
+      transition: border-color 0.2s, background 0.2s, transform 0.1s; color: var(--text);
+      font-family: var(--font-body);
+    }
+    .format-btn:hover:not(:disabled) { border-color: var(--accent-dim); background: var(--surface); transform: translateY(-1px); }
+    .format-btn.pro-locked:hover { border-color: var(--pro-dim); background: rgba(255,209,102,.04); }
+    .format-btn.pro-unlocked { border-color: var(--pro-dim); }
+
+    .format-resolution { font-size: 1.2rem; font-weight: 800; letter-spacing: -0.02em; display: block; margin-bottom: 4px; }
+    .format-btn:not(.pro-locked) .format-resolution { color: var(--accent); }
+    .format-btn.pro-locked .format-resolution { color: var(--pro); }
+    .format-meta { font-family: var(--font-mono); font-size: 0.68rem; color: var(--text-muted); }
+
+    .pro-badge {
+      position: absolute; top: 8px; right: 8px;
+      background: var(--pro); color: #000; font-size: 0.6rem;
+      font-weight: 700; padding: 2px 6px; border-radius: 4px; letter-spacing: 0.06em;
+    }
+    .lock-icon { position: absolute; top: 8px; right: 8px; font-size: 0.85rem; opacity: 0.6; }
+    .format-btn.pro-locked .lock-icon { display: block; }
+    .format-btn:not(.pro-locked) .lock-icon { display: none; }
+    .format-btn.pro-unlocked .lock-icon { display: none; }
+
+    /* ── Progress ───────────────────────────────── */
+    #progressSection { display: none; margin-top: 20px; }
+    #progressSection.visible { display: block; }
+    .progress-label { font-size: 0.8rem; color: var(--text-muted); margin-bottom: 8px; display: flex; justify-content: space-between; }
+    .progress-bar-track { height: 4px; background: var(--surface2); border-radius: 2px; overflow: hidden; }
+    .progress-bar-fill {
+      height: 100%; background: linear-gradient(90deg, var(--accent), #00a8c0);
+      border-radius: 2px; width: 0%; transition: width 0.3s;
+      animation: progress-pulse 2s ease-in-out infinite;
+    }
+    @keyframes progress-pulse { 0%,100%{opacity:1}50%{opacity:.7} }
+
+    /* ── Token section ──────────────────────────── */
+    .token-section {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 18px 22px; margin-bottom: 20px;
+      display: none; align-items: center; gap: 12px;
+    }
+    .token-section.visible { display: flex; }
+    .token-icon { font-size: 1.3rem; flex-shrink: 0; }
+    .token-section p { font-size: 0.82rem; color: var(--text-muted); flex: 1; }
+    .token-section p strong { color: var(--pro); }
+    #tokenInput {
+      background: var(--surface2); border: 1px solid var(--border);
+      border-radius: var(--radius-sm); padding: 9px 12px; color: var(--text);
+      font-family: var(--font-mono); font-size: 0.72rem; outline: none; width: 220px;
+      transition: border-color 0.2s;
+    }
+    #tokenInput:focus { border-color: var(--pro-dim); }
+    .btn-apply-token {
+      background: var(--pro); color: #000; border: none;
+      border-radius: var(--radius-sm); padding: 9px 16px;
+      font-family: var(--font-body); font-weight: 700; font-size: 0.8rem;
+      cursor: pointer; transition: background 0.15s; white-space: nowrap;
+    }
+    .btn-apply-token:hover { background: var(--pro-dim); }
+
+    /* ── Modal ──────────────────────────────────── */
+    .modal-overlay {
+      position: fixed; inset: 0; background: rgba(0,0,0,.75);
+      backdrop-filter: blur(6px); z-index: 100;
+      display: none; align-items: center; justify-content: center; padding: 20px;
+    }
+    .modal-overlay.visible { display: flex; }
+
+    .modal {
+      background: var(--surface); border: 1px solid var(--border2);
+      border-radius: 20px; padding: 32px; max-width: 480px; width: 100%;
+      position: relative; animation: modal-in 0.25s cubic-bezier(0.34,1.56,0.64,1);
+      max-height: 90vh; overflow-y: auto;
+    }
+    @keyframes modal-in { from{opacity:0;transform:scale(.92) translateY(10px)} to{opacity:1;transform:scale(1) translateY(0)} }
+
+    .modal::before {
+      content: ''; position: absolute; top: 0; left: 0; right: 0; height: 2px;
+      border-radius: 20px 20px 0 0;
+      background: linear-gradient(90deg, var(--pro-dim), var(--accent), var(--pro-dim));
+    }
+    .modal-close {
+      position: absolute; top: 16px; right: 16px;
+      background: var(--surface2); border: 1px solid var(--border); border-radius: 8px;
+      width: 32px; height: 32px; display: flex; align-items: center; justify-content: center;
+      cursor: pointer; color: var(--text-muted); font-size: 1rem;
+      transition: color 0.15s, border-color 0.15s;
+    }
+    .modal-close:hover { color: var(--text); border-color: var(--border2); }
+    .modal h2 { font-size: 1.4rem; font-weight: 800; margin-bottom: 6px; }
+    .modal-sub { color: var(--text-muted); font-size: 0.85rem; margin-bottom: 24px; }
+
+    .pro-features { list-style: none; margin-bottom: 22px; }
+    .pro-features li {
+      padding: 7px 0; font-size: 0.85rem; color: var(--text-muted);
+      display: flex; align-items: center; gap: 10px;
+      border-bottom: 1px solid var(--border);
+    }
+    .pro-features li:last-child { border: none; }
+    .pro-features .check { color: var(--success); }
+
+    .price-row { display: flex; align-items: baseline; gap: 8px; margin-bottom: 20px; }
+    .price-amount { font-size: 2.2rem; font-weight: 800; color: var(--pro); }
+    .price-period { color: var(--text-muted); font-size: 0.85rem; }
+
+    /* Network tabs */
+    .network-loading { text-align: center; color: var(--text-muted); font-size: 0.82rem; padding: 12px 0; }
+
+    .network-tabs { display: flex; flex-direction: column; gap: 8px; margin-bottom: 20px; }
+    .network-tab {
+      padding: 12px 16px; background: var(--surface2); border: 1px solid var(--border);
+      border-radius: var(--radius-sm); cursor: pointer; text-align: left;
+      transition: all 0.2s; display: flex; align-items: center; justify-content: space-between;
+    }
+    .network-tab:hover { border-color: var(--border2); }
+    .network-tab.active { border-color: var(--accent-dim); background: rgba(0,229,255,.06); }
+    .network-tab .net-label { font-size: 0.85rem; font-weight: 600; }
+    .network-tab .net-note { font-family: var(--font-mono); font-size: 0.7rem; color: var(--text-muted); }
+    .network-tab.active .net-label { color: var(--accent); }
+
+    /* NexaPay hosted link option */
+    .nexapay-hosted {
+      background: linear-gradient(135deg, rgba(255,209,102,.08), rgba(0,229,255,.05));
+      border: 1px solid var(--pro-dim); border-radius: var(--radius-sm);
+      padding: 14px 16px; margin-bottom: 16px; cursor: pointer;
+      transition: opacity 0.15s;
+    }
+    .nexapay-hosted:hover { opacity: 0.85; }
+    .nexapay-hosted .nh-title { font-weight: 700; font-size: 0.9rem; margin-bottom: 4px; }
+    .nexapay-hosted .nh-sub { font-size: 0.78rem; color: var(--text-muted); }
+
+    .divider {
+      display: flex; align-items: center; gap: 12px;
+      margin-bottom: 16px; color: var(--text-dim); font-size: 0.75rem;
+    }
+    .divider::before, .divider::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+
+    .btn-pay {
+      width: 100%; background: linear-gradient(135deg, var(--pro), #e6a000);
+      color: #000; border: none; border-radius: var(--radius-sm); padding: 16px;
+      font-family: var(--font-body); font-weight: 800; font-size: 1rem;
+      cursor: pointer; letter-spacing: 0.02em;
+      transition: opacity 0.15s, transform 0.1s; margin-bottom: 12px;
+    }
+    .btn-pay:hover { opacity: 0.9; transform: translateY(-1px); }
+    .btn-pay:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+
+    /* Payment address */
+    #paymentAddressSection { display: none; }
+    #paymentAddressSection.visible { display: block; }
+
+    .pay-address-card {
+      background: var(--surface2); border: 1px solid var(--border);
+      border-radius: var(--radius-sm); padding: 18px; margin-bottom: 16px;
+    }
+    .pay-address-card .label {
+      font-size: 0.7rem; font-weight: 600; text-transform: uppercase;
+      letter-spacing: 0.1em; color: var(--text-muted); margin-bottom: 6px;
+    }
+    .pay-amount-big { font-size: 1.6rem; font-weight: 800; color: var(--pro); font-family: var(--font-mono); margin-bottom: 14px; }
+    .pay-chain { font-size: 0.72rem; color: var(--text-muted); margin-bottom: 14px; font-family: var(--font-mono); }
+
+    .pay-address-wrap { display: flex; gap: 8px; align-items: center; }
+    .pay-address { font-family: var(--font-mono); font-size: 0.72rem; color: var(--text-muted); word-break: break-all; flex: 1; }
+    .btn-copy {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 6px;
+      padding: 6px 10px; font-family: var(--font-mono); font-size: 0.7rem;
+      color: var(--accent); cursor: pointer; white-space: nowrap; flex-shrink: 0;
+      transition: border-color 0.15s;
+    }
+    .btn-copy:hover { border-color: var(--accent-dim); }
+
+    .memo-row {
+      margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--border);
+    }
+    .memo-row .label { margin-bottom: 4px; }
+    .memo-value { display: flex; gap: 8px; align-items: center; }
+    .memo-text { font-family: var(--font-mono); font-size: 0.78rem; color: var(--accent); }
+
+    .payment-note { font-size: 0.78rem; color: var(--text-muted); line-height: 1.6; margin-bottom: 16px; }
+
+    .btn-check-payment {
+      width: 100%; background: var(--surface2); border: 1px solid var(--border2);
+      border-radius: var(--radius-sm); padding: 12px;
+      font-family: var(--font-body); font-weight: 700; font-size: 0.88rem;
+      color: var(--text); cursor: pointer; transition: border-color 0.15s;
+    }
+    .btn-check-payment:hover { border-color: var(--accent-dim); }
+
+    .pay-status {
+      text-align: center; padding: 10px; border-radius: var(--radius-sm);
+      font-size: 0.82rem; margin-top: 12px; display: none;
+    }
+    .pay-status.pending { display:block; color:var(--text-muted); background:var(--surface2); }
+    .pay-status.success { display:block; color:var(--success); background:rgba(6,214,160,.08); border:1px solid rgba(6,214,160,.2); }
+    .pay-status.error   { display:block; color:var(--danger);  background:rgba(255,95,109,.08); }
+
+    /* ── Footer ─────────────────────────────────── */
+    footer { text-align: center; padding-top: 40px; color: var(--text-dim); font-size: 0.75rem; line-height: 1.8; }
+    footer a { color: var(--text-muted); text-decoration: none; }
+    footer a:hover { color: var(--text); }
+
+    @keyframes spin { to{transform:rotate(360deg)} }
+    @keyframes fade-up { from{opacity:0;transform:translateY(10px)} to{opacity:1;transform:translateY(0)} }
+    .fade-up { animation: fade-up 0.35s ease forwards; }
+
+    @media(max-width:540px){
+      header{padding:32px 0 36px}
+      .logo-text{font-size:1.5rem}
+      .input-group{flex-direction:column}
+      .btn-analyze{justify-content:center}
+      .formats-grid{grid-template-columns:repeat(2,1fr)}
+      .token-section{flex-wrap:wrap}
+      #tokenInput{width:100%}
+      .modal{padding:24px}
+    }
+  </style>
+</head>
+<body>
+
+<div class="app">
+
+  <header>
+    <div class="logo">
+      <div class="logo-icon">⬇</div>
+      <span class="logo-text">Vid<span>Pull</span></span>
+    </div>
+    <p>Download videos from any platform in your desired quality. Fast, clean, no watermarks.</p>
+    <div class="platforms">
+      <span class="platform-badge">YouTube</span>
+      <span class="platform-badge">TikTok</span>
+      <span class="platform-badge">X / Twitter</span>
+      <span class="platform-badge">Facebook</span>
+      <span class="platform-badge">Instagram</span>
+    </div>
+  </header>
+
+  <!-- URL Input -->
+  <div class="card">
+    <div class="input-group">
+      <div class="url-input-wrap">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/>
+          <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>
+        </svg>
+        <input type="url" id="urlInput" placeholder="Paste video URL here…" autocomplete="off" spellcheck="false" />
+      </div>
+      <button class="btn-analyze" id="analyzeBtn" onclick="analyzeVideo()">
+        <div class="spinner"></div>
+        <span class="btn-text">Analyze</span>
+      </button>
+    </div>
+    <div class="status" id="statusMsg"></div>
+  </div>
+
+  <!-- Results -->
+  <div class="card" id="resultsCard" style="display:none">
+    <div class="token-active" id="tokenActiveBar">
+      <span>⚡</span>
+      <span>Pro access active — all resolutions unlocked!</span>
+      <span id="tokenExpiry" style="margin-left:auto;font-family:var(--font-mono);font-size:.72rem;opacity:.7"></span>
+    </div>
+
+    <div id="formatsSection">
+      <div class="formats-label">Available Formats</div>
+      <div class="formats-grid" id="formatsGrid"></div>
+    </div>
+
+    <div id="progressSection">
+      <div class="progress-label">
+        <span id="progressLabel">Preparing download…</span>
+      </div>
+      <div class="progress-bar-track">
+        <div class="progress-bar-fill" id="progressFill"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Token input -->
+  <div class="token-section" id="tokenSection">
+    <div class="token-icon">🔑</div>
+    <p>Already have a <strong>Pro token</strong>? Enter it to unlock high-resolution downloads.</p>
+    <input type="text" id="tokenInput" placeholder="eyJ…" />
+    <button class="btn-apply-token" onclick="applyToken()">Apply</button>
+  </div>
+
+  <footer>
+    VidPull — For personal use only.<br>
+    Please respect copyright laws and platform Terms of Service.<br>
+    <a href="#">Privacy</a> · <a href="#">Terms</a> · Payments by <a href="https://nexapay.one" target="_blank">NexaPay</a>
+  </footer>
+
+</div>
+
+<!-- Payment Modal -->
+<div class="modal-overlay" id="paymentModal">
+  <div class="modal">
+    <button class="modal-close" onclick="closeModal()">✕</button>
+
+    <!-- Step 1: Choose network -->
+    <div id="paymentForm">
+      <h2>🔒 Unlock Pro Access</h2>
+      <p class="modal-sub">One-time crypto payment · 24-hour unlimited access</p>
+
+      <ul class="pro-features">
+        <li><span class="check">✓</span> 1080p &amp; 4K downloads</li>
+        <li><span class="check">✓</span> Watermark-free TikTok</li>
+        <li><span class="check">✓</span> All platforms, all formats</li>
+        <li><span class="check">✓</span> Instant on-chain verification</li>
+      </ul>
+
+      <div class="price-row">
+        <span class="price-amount" id="priceDisplay">$2.99</span>
+        <span class="price-period">/ 24 hours</span>
+      </div>
+
+      <!-- NexaPay hosted link (if configured) -->
+      <div id="nexapayHostedSection" style="display:none">
+        <div class="nexapay-hosted" onclick="openNexaPayLink()">
+          <div class="nh-title">💳 Pay with Card via NexaPay →</div>
+          <div class="nh-sub">Visa · Mastercard · Apple Pay · Google Pay — you pay in fiat, we receive crypto</div>
+        </div>
+        <div class="divider">or pay with crypto directly</div>
+      </div>
+
+      <div class="formats-label">Select Network</div>
+      <div id="networkTabs" class="network-tabs">
+        <div class="network-loading">Loading available networks…</div>
+      </div>
+
+      <button class="btn-pay" id="btnPay" onclick="createPayment()">
+        Generate Wallet Address
+      </button>
+    </div>
+
+    <!-- Step 2: Show wallet address -->
+    <div id="paymentAddressSection">
+      <h2>💳 Send Payment</h2>
+      <p class="modal-sub">Send the exact amount to the address below. Do not close this window.</p>
+
+      <div class="pay-address-card">
+        <div class="label">Amount to send</div>
+        <div class="pay-amount-big" id="payAmountDisplay">—</div>
+        <div class="pay-chain" id="payChainDisplay">—</div>
+
+        <div class="label">Send to wallet address</div>
+        <div class="pay-address-wrap">
+          <span class="pay-address" id="payAddressDisplay">—</span>
+          <button class="btn-copy" id="btnCopyAddr" onclick="copyAddress()">Copy</button>
+        </div>
+
+        <div class="memo-row">
+          <div class="label">Include in memo / note (if your wallet supports it)</div>
+          <div class="memo-value">
+            <span class="memo-text" id="payMemoDisplay">—</span>
+            <button class="btn-copy" onclick="copyMemo()">Copy</button>
+          </div>
+        </div>
+      </div>
+
+      <p class="payment-note">
+        ⚠️ Send <strong>exactly</strong> the amount shown (all decimals, the extra cents identify your order) on the <strong>correct network</strong>.
+        Payment is verified directly on-chain — no middleman.
+        After sending, wait 1–3 minutes then click the button below.
+      </p>
+
+      <button class="btn-check-payment" onclick="checkPayment()">
+        ✅ I've sent it — check payment status
+      </button>
+
+      <div class="pay-status" id="payStatus"></div>
+
+      <p style="text-align:center;margin-top:14px;font-size:.75rem;color:var(--text-dim)">
+        Order ID: <span id="orderIdDisplay" style="font-family:var(--font-mono);color:var(--text-muted)">—</span>
+      </p>
+    </div>
+  </div>
+</div>
+
+<script>
+  // ── Config ──────────────────────────────────────────
+  // ⚠️  Replace with your actual Render backend URL before deploying
+  const API_BASE = 'https://your-api.onrender.com';
+
+  // ── State ────────────────────────────────────────────
+  let currentUrl     = '';
+  let currentFormats = [];
+  let proToken       = localStorage.getItem('pro_token') || '';
+  let selectedNetwork = 'trc20';
+  let currentOrderId  = '';
+  let pendingFormatId = '';
+  let paymentConfig   = null;   // loaded from /payment-config
+
+  // ── Token helpers ─────────────────────────────────────
+  function saveToken(token, expHours = 24) {
+    localStorage.setItem('pro_token', token);
+    localStorage.setItem('pro_token_exp', Date.now() + expHours * 3600000);
+    proToken = token;
+  }
+  function isTokenValid() {
+    if (!proToken) return false;
+    return parseInt(localStorage.getItem('pro_token_exp') || '0') > Date.now();
+  }
+  function clearToken() {
+    localStorage.removeItem('pro_token');
+    localStorage.removeItem('pro_token_exp');
+    proToken = '';
+  }
+
+  // ── UI Helpers ───────────────────────────────────────
+  function showStatus(msg, type = 'error') {
+    const el = document.getElementById('statusMsg');
+    el.className = `status ${type}`;
+    el.innerHTML = `<span>${type === 'error' ? '⚠' : 'ℹ'}</span> ${msg}`;
+  }
+  function clearStatus() {
+    document.getElementById('statusMsg').className = 'status';
+  }
+
+  // ── Load payment config from backend ─────────────────
+  async function loadPaymentConfig() {
+    try {
+      const r = await fetch(`${API_BASE}/payment-config`);
+      paymentConfig = await r.json();
+      renderNetworkTabs(paymentConfig.networks || []);
+
+      if (paymentConfig.nexapay_link) {
+        document.getElementById('nexapayHostedSection').style.display = 'block';
+      }
+      if (paymentConfig.price_usd) {
+        document.getElementById('priceDisplay').textContent = `$${paymentConfig.price_usd}`;
+      }
+    } catch {
+      // Silently fall back to defaults if backend unreachable at load time
+      renderNetworkTabs([
+        { id: 'trc20', label: 'USDT (TRC-20)', chain: 'TRON', note: 'Lowest fees' },
+        { id: 'erc20', label: 'USDT (ERC-20)', chain: 'Ethereum', note: 'Higher gas' },
+        { id: 'solana', label: 'USDC (Solana)', chain: 'Solana', note: 'Fast & cheap' },
+      ]);
+    }
+  }
+
+  function renderNetworkTabs(networks) {
+    const container = document.getElementById('networkTabs');
+    if (!networks.length) {
+      container.innerHTML = '<div class="network-loading">No payment networks configured. Contact support.</div>';
+      return;
+    }
+    container.innerHTML = networks.map((n, i) => `
+      <div class="network-tab ${i === 0 ? 'active' : ''}" data-id="${n.id}" onclick="selectNetwork(this)">
+        <span class="net-label">${n.label}</span>
+        <span class="net-note">${n.note || n.chain}</span>
+      </div>
+    `).join('');
+    selectedNetwork = networks[0].id;
+  }
+
+  function selectNetwork(el) {
+    document.querySelectorAll('.network-tab').forEach(t => t.classList.remove('active'));
+    el.classList.add('active');
+    selectedNetwork = el.dataset.id;
+  }
+
+  function openNexaPayLink() {
+    if (paymentConfig?.nexapay_link) {
+      window.open(paymentConfig.nexapay_link, '_blank');
+    }
+  }
+
+  // ── Analyze ──────────────────────────────────────────
+  async function analyzeVideo() {
+    const url = document.getElementById('urlInput').value.trim();
+    if (!url) { showStatus('Please paste a video URL.'); return; }
+    currentUrl = url;
+    clearStatus();
+    setAnalyzeLoading(true);
+    try {
+      const r = await fetch(`${API_BASE}/analyze`, {
+        method: 'POST', headers: {'Content-Type':'application/json'},
+        body: JSON.stringify({ url }),
+      });
+      const data = await r.json();
+      if (!r.ok) throw new Error(data.detail || 'Failed to analyze.');
+      currentFormats = data.formats;
+      renderFormats(data.formats);
+    } catch(err) {
+      showStatus(err.message || 'Network error. Is the backend running?');
+    } finally {
+      setAnalyzeLoading(false);
+    }
+  }
+
+  function setAnalyzeLoading(v) {
+    const btn = document.getElementById('analyzeBtn');
+    btn.disabled = v;
+    btn.classList.toggle('loading', v);
+  }
+
+  // ── Render formats ───────────────────────────────────
+  function renderFormats(formats) {
+    const card    = document.getElementById('resultsCard');
+    const grid    = document.getElementById('formatsGrid');
+    const section = document.getElementById('formatsSection');
+    const tokenBar = document.getElementById('tokenActiveBar');
+
+    card.style.display = 'block';
+    card.classList.add('fade-up');
+    section.classList.add('visible');
+
+    const valid = isTokenValid();
+    if (valid) {
+      tokenBar.classList.add('visible');
+      const h = Math.floor((parseInt(localStorage.getItem('pro_token_exp')) - Date.now()) / 3600000);
+      document.getElementById('tokenExpiry').textContent = `~${h}h left`;
+    } else {
+      tokenBar.classList.remove('visible');
+    }
+
+    const hasPro = formats.some(f => f.is_pro);
+    document.getElementById('tokenSection').classList.toggle('visible', hasPro && !valid);
+
+    grid.innerHTML = '';
+    formats.forEach(fmt => {
+      const locked = fmt.is_pro && !valid;
+      const btn = document.createElement('button');
+      btn.className = `format-btn ${locked ? 'pro-locked' : ''} ${fmt.is_pro && valid ? 'pro-unlocked' : ''}`;
+      btn.innerHTML = `
+        <span class="format-resolution">${fmt.label || fmt.height + 'p'}</span>
+        <span class="format-meta">
+          ${fmt.ext.toUpperCase()}
+          ${fmt.filesize_mb ? '· ' + fmt.filesize_mb + ' MB' : ''}
+          ${fmt.fps > 30 ? '· ' + Math.round(fmt.fps) + 'fps' : ''}
+        </span>
+        ${fmt.is_pro ? '<span class="pro-badge">PRO</span>' : ''}
+        <span class="lock-icon">🔒</span>
+      `;
+      btn.onclick = () => locked ? (pendingFormatId = fmt.format_id, openModal()) : startDownload(fmt.format_id);
+      grid.appendChild(btn);
+    });
+  }
+
+  // ── Download ─────────────────────────────────────────
+  async function startDownload(formatId) {
+    const progress = document.getElementById('progressSection');
+    const fill     = document.getElementById('progressFill');
+    const label    = document.getElementById('progressLabel');
+    progress.classList.add('visible');
+    fill.style.width = '5%';
+    label.textContent = 'Connecting…';
+
+    try {
+      const r = await fetch(`${API_BASE}/download`, {
+        method: 'POST', headers: {'Content-Type':'application/json'},
+        body: JSON.stringify({ url: currentUrl, format_id: formatId, token: isTokenValid() ? proToken : null }),
+      });
+      if (!r.ok) { const e = await r.json(); throw new Error(e.detail || 'Download failed.'); }
+
+      const filename = r.headers.get('Content-Disposition')?.match(/filename="(.+?)"/)?.[1] || 'video.mp4';
+      label.textContent = 'Downloading…';
+      fill.style.width = '30%';
+
+      const reader = r.body.getReader();
+      const chunks = [];
+      let received = 0;
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        chunks.push(value);
+        received += value.length;
+        label.textContent = `Downloaded ${(received/1048576).toFixed(1)} MB…`;
+        fill.style.width = Math.min(30 + (received/5000000)*60, 90) + '%';
+      }
+
+      const blob = new Blob(chunks, { type: 'video/mp4' });
+      const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(blob), download: filename });
+      document.body.appendChild(a); a.click(); document.body.removeChild(a);
+
+      fill.style.width = '100%';
+      label.textContent = '✅ Download complete!';
+      setTimeout(() => progress.classList.remove('visible'), 3000);
+
+    } catch(err) {
+      label.textContent = `❌ ${err.message}`;
+      fill.style.width = '0%';
+      setTimeout(() => progress.classList.remove('visible'), 4000);
+    }
+  }
+
+  // ── Token apply ──────────────────────────────────────
+  function applyToken() {
+    const input = document.getElementById('tokenInput').value.trim();
+    if (!input) return alert('Please enter your Pro token.');
+    try {
+      const parts   = input.split('.');
+      if (parts.length !== 3) throw new Error('bad');
+      const payload = JSON.parse(atob(parts[1]));
+      if (payload.exp * 1000 < Date.now()) { alert('Token expired.'); clearToken(); return; }
+      const h = Math.floor((payload.exp * 1000 - Date.now()) / 3600000);
+      saveToken(input, h);
+      renderFormats(currentFormats);
+      document.getElementById('tokenSection').classList.remove('visible');
+    } catch { alert('Invalid token. Please check and try again.'); }
+  }
+
+  // ── Modal ────────────────────────────────────────────
+  function openModal() {
+    loadPaymentConfig();   // refresh network list
+    document.getElementById('paymentModal').classList.add('visible');
+    document.getElementById('paymentForm').style.display = 'block';
+    document.getElementById('paymentAddressSection').style.display = 'none';
+    document.getElementById('payStatus').className = 'pay-status';
+    document.getElementById('btnPay').disabled = false;
+    document.getElementById('btnPay').textContent = 'Generate Wallet Address';
+  }
+
+  function closeModal() {
+    document.getElementById('paymentModal').classList.remove('visible');
+    currentOrderId = '';
+  }
+
+  // ── Create payment ───────────────────────────────────
+  async function createPayment() {
+    const btn = document.getElementById('btnPay');
+    btn.disabled = true;
+    btn.textContent = 'Generating address…';
+
+    try {
+      const r = await fetch(`${API_BASE}/pay`, {
+        method: 'POST', headers: {'Content-Type':'application/json'},
+        body: JSON.stringify({ network: selectedNetwork }),
+      });
+      const data = await r.json();
+      if (!r.ok) throw new Error(data.detail || 'Payment creation failed.');
+
+      currentOrderId = data.order_id;
+      const netCfg = (paymentConfig?.networks || []).find(n => n.id === selectedNetwork);
+
+      document.getElementById('payAmountDisplay').textContent = `${data.pay_amount_text || data.pay_amount} ${data.currency}`;
+      document.getElementById('payChainDisplay').textContent  = `Network: ${data.chain}`;
+      document.getElementById('payAddressDisplay').textContent = data.pay_address;
+      document.getElementById('payMemoDisplay').textContent    = data.memo;
+      document.getElementById('orderIdDisplay').textContent    = data.order_id;
+
+      document.getElementById('paymentForm').style.display = 'none';
+      document.getElementById('paymentAddressSection').style.display = 'block';
+
+    } catch(err) {
+      alert(`Error: ${err.message}`);
+      btn.disabled = false;
+      btn.textContent = 'Generate Wallet Address';
+    }
+  }
+
+  function copyAddress() {
+    navigator.clipboard.writeText(document.getElementById('payAddressDisplay').textContent)
+      .then(() => { const b = document.getElementById('btnCopyAddr'); b.textContent='Copied!'; setTimeout(()=>b.textContent='Copy', 2000); });
+  }
+  function copyMemo() {
+    navigator.clipboard.writeText(document.getElementById('payMemoDisplay').textContent);
+  }
+
+  // ── Check payment ────────────────────────────────────
+  async function checkPayment() {
+    if (!currentOrderId) return;
+    const status = document.getElementById('payStatus');
+    status.className = 'pay-status pending';
+    status.textContent = '🔍 Checking blockchain…';
+
+    try {
+      const r = await fetch(`${API_BASE}/verify-payment`, {
+        method: 'POST', headers: {'Content-Type':'application/json'},
+        body: JSON.stringify({ order_id: currentOrderId }),
+      });
+      const data = await r.json();
+
+      if (data.status === 'paid') {
+        saveToken(data.token, data.expires_in_hours || 24);
+        status.className = 'pay-status success';
+        status.textContent = data.message;
+        setTimeout(() => {
+          closeModal();
+          renderFormats(currentFormats);
+          if (pendingFormatId) startDownload(pendingFormatId);
+        }, 1800);
+      } else if (data.status === 'pending') {
+        status.className = 'pay-status pending';
+        status.textContent = '⏳ ' + data.message;
+      } else {
+        status.className = 'pay-status error';
+        status.textContent = '❌ ' + (data.message || 'Unexpected status.');
+      }
+    } catch(err) {
+      status.className = 'pay-status error';
+      status.textContent = `❌ ${err.message}`;
+    }
+  }
+
+  // ── Init ─────────────────────────────────────────────
+  document.getElementById('urlInput').addEventListener('keydown', e => { if (e.key==='Enter') analyzeVideo(); });
+  if (!isTokenValid() && proToken) clearToken();
+  loadPaymentConfig();   // pre-load networks in background
+</script>
+</body>
+</html>

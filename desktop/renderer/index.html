@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta http-equiv="Content-Security-Policy"
+        content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data: https:; connect-src 'none'; base-uri 'none'; form-action 'none'" />
+  <title>VidPull</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+<div class="app">
+
+  <div class="topbar">
+    <div class="logo"><div class="logo-icon">⬇</div><span class="logo-text">Vid<span>Pull</span></span></div>
+
+  </div>
+
+
+
+  <div class="card">
+    <div class="input-group">
+      <input id="urlInput" type="text" spellcheck="false" autocomplete="off"
+             placeholder="Paste a YouTube, TikTok, X, Facebook or Instagram link…" />
+      <button class="btn primary" id="btnAnalyze"><span class="spin" hidden></span><span class="label">Analyze</span></button>
+    </div>
+    <div class="status" id="statusMsg" hidden></div>
+  </div>
+
+  <div class="card" id="resultCard" hidden>
+    <div class="video-info">
+      <img id="thumb" alt="" />
+      <div class="video-meta">
+        <h3 id="vTitle"></h3>
+        <div class="muted" id="vSub"></div>
+      </div>
+    </div>
+
+    <div class="section-label">Video quality</div>
+    <div class="grid" id="qualityGrid"></div>
+
+    <div class="section-label">Audio only</div>
+    <div class="grid"><button class="q" id="btnMp3"><span class="res">MP3</span><span class="meta">Best audio</span></button></div>
+
+        <div class="progress" id="progress" hidden>
+      <div class="progress-row"><span id="progLabel">Starting…</span><button class="link-btn" id="btnCancel">Cancel</button></div>
+      <div class="track"><div class="fill" id="progFill"></div></div>
+    </div>
+    <div class="done" id="doneBox" hidden>
+      <span id="doneText"></span>
+      <button class="link-btn" id="btnShow">Show in folder</button>
+    </div>
+  </div>
+
+  <div class="folder">
+    Saving to <code id="folderPath">…</code>
+    <button class="link-btn" id="btnFolder">Change</button>
+  </div>
+
+  <footer>
+    For personal use only. Only download content you own or have permission to save,
+    and respect each platform's terms. <span id="ver"></span>
+  </footer>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>

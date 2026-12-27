@@ -1,0 +1,50 @@
+services:
+  - type: web
+    name: universal-video-downloader-api
+    env: python
+    region: oregon
+    plan: starter
+    buildCommand: "cd backend && bash build.sh"
+    startCommand: "cd backend && uvicorn main:app --host 0.0.0.0 --port $PORT --workers 2"
+    envVars:
+      # ── Security ─────────────────────────────────────────
+      - key: JWT_SECRET
+        generateValue: true       # Render auto-generates a secure random string
+
+      # ── Pro Access Settings ───────────────────────────────
+      - key: PRO_TOKEN_TTL_HOURS
+        value: "24"
+      - key: PRO_PRICE_USD
+        value: "2.99"
+
+      # ── NexaPay / Crypto Wallet Addresses ─────────────────
+      # Set these in Render dashboard (keep them secret)
+      - key: NEXAPAY_USDT_TRC20_ADDRESS
+        sync: false   # Your TRON USDT wallet address (recommended — lowest fees)
+      - key: NEXAPAY_USDT_ERC20_ADDRESS
+        sync: false   # Your Ethereum USDT wallet address (optional)
+      - key: NEXAPAY_USDC_SOL_ADDRESS
+        sync: false   # Your Solana USDC wallet address (optional)
+
+      # Optional: NexaPay hosted payment link (for card payments)
+      # Create in dashboard at nexapay.one, paste the full link URL here
+      - key: NEXAPAY_PAYMENT_LINK
+        sync: false
+
+      # Optional: webhook secret from NexaPay dashboard
+      - key: NEXAPAY_WEBHOOK_SECRET
+        sync: false
+
+      # ── Blockchain API Keys (optional, increase rate limits) ──
+      - key: TRONGRID_API_KEY
+        sync: false   # Free at trongrid.io — increases TRC20 verify rate limit
+      - key: ETHERSCAN_API_KEY
+        sync: false   # Free at etherscan.io — increases ERC20 verify rate limit
+
+      # ── CORS ──────────────────────────────────────────────
+      - key: ALLOWED_ORIGINS
+        sync: false   # e.g. https://your-frontend.pages.dev
+
+    # ── System packages ────────────────────────────────────
+    # In Render dashboard > Environment > Packages, add:
+    #   ffmpeg

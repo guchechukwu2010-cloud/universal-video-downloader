@@ -1,0 +1,61 @@
+{
+  "name": "vidpull-desktop",
+  "productName": "VidPull",
+  "version": "1.0.0",
+  "description": "VidPull desktop - download videos from YouTube, TikTok, X, Facebook and Instagram. Runs yt-dlp and ffmpeg on your own computer.",
+  "main": "main.js",
+  "private": true,
+  "license": "UNLICENSED",
+  "scripts": {
+    "start": "electron .",
+    "test": "node --test \"test/*.test.js\"",
+    "fetch-binaries": "node scripts/fetch-binaries.js",
+    "dist": "npm run fetch-binaries && electron-builder --publish never",
+    "pack": "npm run fetch-binaries && electron-builder --dir --publish never"
+  },
+  "devDependencies": {
+    "electron": "^45.7.0",
+    "electron-builder": "^26.18.0",
+    "ffmpeg-static": "^5.3.0"
+  },
+  "build": {
+    "appId": "com.vidpull.desktop",
+    "productName": "VidPull",
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "lib/**",
+      "renderer/**",
+      "package.json"
+    ],
+    "extraResources": [
+      {
+        "from": "bin",
+        "to": "bin"
+      }
+    ],
+    "win": {
+      "target": [
+        "nsis"
+      ]
+    },
+    "mac": {
+      "target": [
+        "dmg"
+      ],
+      "category": "public.app-category.utilities"
+    },
+    "linux": {
+      "target": [
+        "AppImage"
+      ],
+      "category": "Utility",
+      "executableName": "vidpull"
+    }
+  },
+  "author": "VidPull"
+}
